@@ -74,6 +74,7 @@ copy/paste shortcuts (`Ctrl+Shift+C` / `Ctrl+Shift+V`) stay enabled.
 | Keys | Action |
 |---|---|
 | `Ctrl+Space` `c` | new tab |
+| `Ctrl+Space` `t` | new tab running **tmux** (in WSL on Windows) |
 | `Ctrl+Space` `x` | close tab |
 | `Ctrl+Space` `n` / `p` | next / previous tab |
 | `Ctrl+Space` `\` | split left/right |
@@ -82,9 +83,45 @@ copy/paste shortcuts (`Ctrl+Shift+C` / `Ctrl+Shift+V`) stay enabled.
 | `Ctrl+Space` `z` | zoom / unzoom a pane |
 | `Ctrl+Space` `w` | close pane |
 | `Ctrl+Space` `f` | search scrollback |
-| `Ctrl+Space` `L` | launcher — pick PowerShell / WSL / cmd |
+| `Ctrl+Space` `L` | launcher — pick PowerShell / WSL Ubuntu / tmux |
 
 ### Misc
 - `scrollback_lines = 10000` — more history
 - `default_cursor_style = "BlinkingBar"`
 - `audible_bell = "Disabled"` — no beep
+
+---
+
+## tmux
+
+tmux is a terminal multiplexer (tabs/panes + **persistent sessions**) that runs
+*inside* a WezTerm tab. It's a Unix program, so on Windows it runs in **WSL
+(Ubuntu)** — `wezterm.lua` launches it with `wsl.exe -d Ubuntu -- tmux ...`.
+
+**Open it:** `Ctrl+Space` `t`, or `Ctrl+Space` `L` → **tmux (Ubuntu)**.
+
+Both run `tmux new -A -s main`: attach to a session named `main` if it exists,
+otherwise create it. The payoff is **persistence** — close the tab or the whole
+WezTerm window and the session keeps running in the background; reopen it and
+you're right back where you left off.
+
+### tmux's own prefix is `Ctrl+b`
+
+Don't confuse it with WezTerm's `Ctrl+Space` leader. *Inside* tmux you press
+`Ctrl+b`, release, then the action key:
+
+| Keys | Action |
+|---|---|
+| `Ctrl+b` `c` | new tmux window |
+| `Ctrl+b` `%` | split left/right |
+| `Ctrl+b` `"` | split top/bottom |
+| `Ctrl+b` `o` (or arrows) | move between panes |
+| `Ctrl+b` `d` | **detach** — leave the session running in the background |
+| `Ctrl+b` `[` | scroll/copy mode (`q` to exit) |
+
+Reattach later from a shell with `tmux attach -t main` (or just `Ctrl+Space` `t`).
+
+> **Two multiplexers, stacked.** WezTerm already does tabs/panes (the leader
+> keys above), and tmux does the same *inside* one WezTerm tab. That's normal — a
+> common split is: WezTerm panes locally, tmux when you want persistent sessions
+> or you're working on a remote box over SSH.

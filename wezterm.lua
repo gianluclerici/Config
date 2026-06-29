@@ -13,6 +13,15 @@ local config = wezterm.config_builder()
 local is_windows = os.getenv("OS") and os.getenv("OS"):lower():find("windows") ~= nil
 local is_macos = wezterm.target_triple:lower():find("darwin") ~= nil
 
+-- How to launch tmux. On Windows, tmux is a Unix program, so we run it inside
+-- WSL (Ubuntu). Elsewhere we call tmux directly.
+--   tmux new -A -s main  =  attach to session "main" if it exists, else create it.
+-- That's what makes tmux sessions *persist* even after you close the tab/window.
+local tmux_args = { "tmux", "new", "-A", "-s", "main" }
+if is_windows then
+	tmux_args = { "wsl.exe", "-d", "Ubuntu", "--cd", "~", "--", "tmux", "new", "-A", "-s", "main" }
+end
+
 -- ───────────────────────────────── appearance ─────────────────────────────────
 config.color_scheme = "rose-pine-moon" -- the purple/blue theme from the video
 config.max_fps = 120 -- smoother rendering/scrolling on high-refresh displays
@@ -21,11 +30,13 @@ config.font_size = 12.0
 
 -- Tab bar
 config.enable_tab_bar = true
-config.hide_tab_bar_if_only_one_tab = true -- no tab bar clutter when there's one tab
+config.hide_tab_bar_if_only_one_tab = false -- keep the bar so the integrated window buttons + drag strip are always available
 config.use_fancy_tab_bar = true
 
--- Window chrome: keep the resize border but drop the title bar (clean look).
-config.window_decorations = "RESIZE"
+-- Window chrome: drop the native title bar for a clean look, but keep the
+-- min/maximize/close buttons embedded in WezTerm's own tab bar, and keep the
+-- resize border. The fancy tab bar strip is draggable to move the window.
+config.window_decorations = "INTEGRATED_BUTTONS|RESIZE"
 config.window_frame = {
 	font = wezterm.font("Hack Nerd Font", { weight = "Bold" }),
 }
@@ -71,6 +82,8 @@ config.leader = { key = "Space", mods = "CTRL", timeout_milliseconds = 1500 }
 config.keys = {
 	-- Tabs
 	{ key = "c", mods = "LEADER", action = wezterm.action.SpawnTab("CurrentPaneDomain") },
+	-- Open a new tab running tmux (in WSL on Windows). Reattaches to session "main".
+	{ key = "t", mods = "LEADER", action = wezterm.action.SpawnCommandInNewTab({ args = tmux_args }) },
 	{ key = "x", mods = "LEADER", action = wezterm.action.CloseCurrentTab({ confirm = true }) },
 	{ key = "n", mods = "LEADER", action = wezterm.action.ActivateTabRelative(1) },
 	{ key = "p", mods = "LEADER", action = wezterm.action.ActivateTabRelative(-1) },
@@ -90,6 +103,14 @@ config.keys = {
 	-- Utilities
 	{ key = "f", mods = "LEADER", action = wezterm.action.Search({ CaseInSensitiveString = "" }) }, -- search scrollback
 	{ key = "L", mods = "LEADER", action = wezterm.action.ShowLauncher }, -- pick a shell (PowerShell/WSL/cmd)
+}
+
+-- ─────────────────────────────── launcher menu ───────────────────────────────
+-- Reachable via LEADER then L (ShowLauncher). Pick a shell to open in a new tab.
+config.launch_menu = {
+	{ label = "PowerShell", args = { "powershell.exe", "-NoLogo" } },
+	{ label = "WSL: Ubuntu (plain)", args = { "wsl.exe", "-d", "Ubuntu", "--cd", "~" } },
+	{ label = "tmux (Ubuntu)", args = tmux_args },
 }
 
 -- ─────────────────────────────── misc niceties ───────────────────────────────
